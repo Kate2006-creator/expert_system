@@ -1,0 +1,128 @@
+{% extends 'selection/base.html' %}
+{% load static %}
+{% block title %}Результат — Экспертная система{% endblock %}
+{% block content %}
+<div class="result-heading">
+    <h1>{% if data.diagnostics %}Недостаточно оснований для рекомендации{% elif bodies|length == 1 %}Направление для выбора{% else %}Есть несколько направлений для выбора{% endif %}</h1>
+    <div class="result-actions">
+        <button class="button secondary" id="open-graph" type="button" aria-haspopup="dialog" aria-controls="graph-dialog">Сработавшие правила</button>
+        <form method="post" action="{% url 'selection:start' %}">
+            {% csrf_token %}
+            <button class="button primary">Новый подбор</button>
+        </form>
+    </div>
+</div>
+<div class="result-meta">
+    {% if data.price_segment %}
+        <span>{{ data.price_segment.label }}</span>
+        <span>{{ data.price_segment.range_label }}</span>
+    {% else %}
+        <span>Архивная консультация · бюджет {{ data.max_budget }} ₽</span>
+    {% endif %}
+</div>
+{% for diagnostic in data.diagnostics %}
+    <div class="notice" role="status">{{ diagnostic.message }}</div>
+{% endfor %}
+{% if data.catalog_alternative %}
+    <div class="notice" role="status">Для первых вариантов по кузову нет комплектаций под ваши условия. Показаны другие подходящие кузова с примерами из каталога.</div>
+{% endif %}
+{% if archived %}
+    <div class="notice">Это сохранённая консультация предыдущей версии.</div>
+{% endif %}
+{% if bodies|length > 1 %}
+    <div class="body-tabs" role="group" aria-label="Тип кузова">
+        {% for body in bodies %}
+            <button type="button" class="body-tab{% if forloop.first %} active{% endif %}" data-body="{{ body.key }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}">{{ body.name }}</button>
+        {% endfor %}
+    </div>
+{% endif %}
+{% for body in bodies %}
+    <section class="body-panel" data-panel="{{ body.key }}"{% if not forloop.first %} hidden{% endif %}>
+        <div class="body-hero">
+            <div>
+                <h2>{{ body.name }}</h2>
+                <span class="score-pill">Доля рекомендации {{ body.share }}%</span>
+            </div>
+            {% if body.image_slug %}
+                {% with image_path='cars/'|add:body.image_slug|add:'.png' %}
+                    <div class="body-illustration">
+                        <img src="{% static image_path %}?v=7" width="800" height="400" alt="{{ body.name }} — вид сбоку" loading="lazy">
+                    </div>
+                {% endwith %}
+            {% endif %}
+        </div>
+        <div class="section-heading">
+            <h2>Примеры из каталога</h2>
+            {% if body.drom_url %}
+                <a class="drom-link" href="{{ body.drom_url }}" target="_blank" rel="noopener noreferrer">Посмотреть на Дроме ↗</a>
+            {% endif %}
+        </div>
+        <div class="model-grid">
+            {% for car in body.offers %}
+                <article class="model-card">
+                    <h3>{{ car.name }}</h3>
+                    <p class="car-kind">{{ car.generation }}</p>
+                    <div class="price">≈ {{ car.display_price|floatformat:"0g" }} <small>₽</small></div>
+                    <span class="car-kind">{{ car.kind_label }}</span>
+                </article>
+            {% empty %}
+                <p class="empty-state">В каталоге нет комплектаций под выбранные условия.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endfor %}
+<dialog id="graph-dialog" aria-label="Сработавшие правила">
+    <form class="dialog-top" method="dialog">
+        <button class="button secondary" autofocus>Закрыть</button>
+    </form>
+    {% for body in bodies %}
+        <div data-graph="{{ body.key }}"{% if not forloop.first %} hidden{% endif %}>
+        <h3 class="reason-heading">Почему выбран этот кузов</h3>
+        <div class="reason-graph" aria-label="Граф выбора кузова">
+            {% if body.steps %}
+                <ol class="reason-steps" aria-label="Ответы и сработавшие правила">
+                    {% for step in body.steps %}
+                        <li class="reason-step">
+                            <dl class="reason-answers">
+                                {% for question, answer in step.answers %}
+                                    <div><dt>{{ question }}</dt><dd>{{ answer }}</dd></div>
+                                {% endfor %}
+                            </dl>
+                            <svg class="reason-arrow" width="36" height="24" viewBox="0 0 36 24" aria-hidden="true">
+                                <path d="M2 5 C16 5 17 17 32 17 M27 12 L32 17 L27 22"/>
+                            </svg>
+                            <div class="reason-rule">
+                                <span>{{ step.label }}</span>
+                                <code>{{ step.rule }}</code>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+                <svg class="reason-arrow" width="36" height="24" viewBox="0 0 36 24" aria-hidden="true">
+                    <path d="M2 5 C16 5 17 17 32 17 M27 12 L32 17 L27 22"/>
+                </svg>
+            {% endif %}
+            <div class="reason-body"><strong>{{ body.name }}</strong><span>{{ body.share }}%</span></div>
+        </div>
+        {% if body.catalog_steps %}
+            <h3 class="reason-heading">Как отобраны модели</h3>
+            <ul class="reason-steps catalog-rule-steps">
+                {% for rule, count in body.catalog_steps %}
+                    <li class="reason-rule">
+                        <code>{{ rule }}</code>
+                        {% if count %}<span>{{ count }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        </div>
+    {% endfor %}
+    <details>
+        <summary>Все ответы</summary>
+        {% for input in inputs %}
+            <p>{{ input.title }} <strong>{{ input.value }}</strong></p>
+        {% endfor %}
+    </details>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'result-tabs.js' %}" type="module"></script>{% endblock %}

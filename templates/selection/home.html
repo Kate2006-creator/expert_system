@@ -1,0 +1,11 @@
+{% extends 'selection/base.html' %}
+{% block content %}
+<section class="hero">
+    <h1>Подбор легкового авто по характеристикам пользователя</h1>
+    <p class="lead">Ответьте на вопросы о поездках, пассажирах и бюджете. Система предложит подходящие типы кузова и примеры автомобилей.</p>
+    <form action="{% url 'selection:start' %}" method="post">
+        {% csrf_token %}
+        <button class="button primary">Начать</button>
+    </form>
+</section>
+{% endblock %}

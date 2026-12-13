@@ -1,0 +1,4 @@
+Django==5.2.19
+clipspy==1.0.6
+psycopg[binary]==3.3.9
+python-dotenv==1.2.2

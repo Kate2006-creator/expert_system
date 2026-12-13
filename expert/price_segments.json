@@ -1,0 +1,23 @@
+[
+  {
+    "code": "1",
+    "label": "Доступный",
+    "range_label": "До 1,6 млн ₽ включительно",
+    "min_exclusive": 0,
+    "max_inclusive": 1600000
+  },
+  {
+    "code": "2",
+    "label": "Средний",
+    "range_label": "Свыше 1,6 до 4 млн ₽ включительно",
+    "min_exclusive": 1600000,
+    "max_inclusive": 4000000
+  },
+  {
+    "code": "3",
+    "label": "Высокий",
+    "range_label": "Свыше 4 млн ₽",
+    "min_exclusive": 4000000,
+    "max_inclusive": null
+  }
+]

@@ -1,0 +1,30 @@
+{% extends 'selection/base.html' %}
+{% block content %}
+<section class="wizard">
+    <div class="wizard-top">
+        <a href="{% url 'selection:home' %}" class="text-link">На главную</a>
+        <span>Вопрос {{ step }} из {{ total }}</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Прогресс анкеты" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
+        <span style="width:{{ progress }}%"></span>
+    </div>
+    <div class="question-card">
+        <h1>{{ question_title }}</h1>
+        <form method="post">
+            {% csrf_token %}
+            <fieldset>
+                <legend class="sr-only">{{ question_title }}</legend>
+                {{ form.value }}
+                {{ form.value.errors }}
+            </fieldset>
+            {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+            <div class="wizard-actions">
+                {% if back %}
+                    <a class="button secondary" href="{% url 'selection:question' back %}">Назад</a>
+                {% endif %}
+                <button class="button primary">{% if step == total %}Показать результат{% else %}Продолжить{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
